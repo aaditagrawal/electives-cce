@@ -12,13 +12,18 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { getCurriculum, getSubjectTypeInfo, type Subject } from "@/lib/data";
+import {
+  getCurriculum,
+  getSubjectTypeInfo,
+  searchSubjects,
+  type Subject,
+} from "@/lib/data";
 import { Search } from "lucide-react";
 
 interface SearchDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSelectSubject: (type: string, code: string) => void;
+  onSelectSubject: (subject: Subject) => void;
   subjects: Subject[];
 }
 
@@ -37,30 +42,13 @@ export function SearchDialog({
     }
   }, [open]);
 
-  const filteredSubjects = useMemo(() => {
-    if (!query.trim()) {
-      return subjects.slice(0, 10);
-    }
-
-    const lowerQuery = query.toLowerCase();
-    return subjects.filter((subject) => {
-      const code = subject["SUBJECT CODE"].toLowerCase();
-      const name = subject["Subject Name"].toLowerCase();
-      const curriculum = getCurriculum(subject["SUBJECT CODE"]);
-      const title = curriculum.title.toLowerCase();
-      const description = curriculum.description?.toLowerCase() || "";
-
-      return (
-        code.includes(lowerQuery) ||
-        name.includes(lowerQuery) ||
-        title.includes(lowerQuery) ||
-        description.includes(lowerQuery)
-      );
-    });
-  }, [query, subjects]);
+  const filteredSubjects = useMemo(
+    () => searchSubjects(subjects, query),
+    [query, subjects],
+  );
 
   const handleSelect = (subject: Subject) => {
-    onSelectSubject(subject["Type of Subject"], subject["SUBJECT CODE"]);
+    onSelectSubject(subject);
     onOpenChange(false);
   };
 
@@ -99,6 +87,16 @@ export function SearchDialog({
               placeholder="Search by code, name, or content..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.nativeEvent.isComposing &&
+                  filteredSubjects.length
+                ) {
+                  e.preventDefault();
+                  handleSelect(filteredSubjects[0]);
+                }
+              }}
               xstyle={styles.searchDialogInput}
               className="sx-searchDialogInput"
               autoFocus

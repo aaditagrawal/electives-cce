@@ -3,23 +3,22 @@
 import { styles } from "@/styles/site.stylex";
 import { styleClass } from "@/styles/classes";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useMemo, useReducer } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SubjectTypeSelector } from "@/components/SubjectTypeSelector";
 import { SubjectSidebar } from "@/components/SubjectSidebar";
 import { CurriculumPanel } from "@/components/CurriculumPanel";
 import { SearchDialog } from "@/components/SearchDialog";
 import { Button } from "@/components/ui/button";
-import { getSubjectsByType, getSubjects, type Subject } from "@/lib/data";
+import { getSubjects, type Subject } from "@/lib/data";
+import { browse, eligible, initialBrowser, listed } from "@/lib/browse";
 import { ArrowLeft, Search } from "lucide-react";
 
 export default function Home() {
-  const [selectedType, setSelectedType] = useState<string | null>(null);
-  const [selectedCode, setSelectedCode] = useState<string | null>(null);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [mobileShowPanel, setMobileShowPanel] = useState(false);
+  const [state, dispatch] = useReducer(browse, getSubjects(), initialBrowser);
+  const { selectedType, mobileShowPanel, withMinor } = state;
+  const selectedCode = state.selected?.["SUBJECT CODE"] ?? null;
   const [searchOpen, setSearchOpen] = useState(false);
-  const [withMinor, setWithMinor] = useState(false);
 
   // Keyboard shortcut for search (Cmd+K or Ctrl+K)
   useEffect(() => {
@@ -34,69 +33,21 @@ export default function Home() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  useEffect(() => {
-    if (selectedType) {
-      const allSubjects = getSubjectsByType(
-        selectedType as Subject["Type of Subject"],
-      );
-      const filtered = withMinor
-        ? allSubjects
-        : allSubjects.filter((s) => s["Minor-Only"] !== "yes");
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Preserve the existing category/minor reset timing.
-      setSubjects(filtered);
-    }
-  }, [selectedType, withMinor]);
-
-  // Filter subjects for search based on minor mode
-  const searchableSubjects = useMemo(() => {
-    const all = getSubjects();
-    return withMinor ? all : all.filter((s) => s["Minor-Only"] !== "yes");
-  }, [withMinor]);
-
-  const handleSelectType = (type: string) => {
-    setSelectedType(type);
-    setSelectedCode(null);
-    setMobileShowPanel(false);
-  };
-
-  const handleSelectSubject = (code: string) => {
-    setSelectedCode(code);
-    setMobileShowPanel(true);
-  };
-
-  const handleBack = () => {
-    setSelectedType(null);
-    setSelectedCode(null);
-    setSubjects([]);
-    setMobileShowPanel(false);
-  };
-
-  const handleReorder = (newSubjects: Subject[]) => {
-    setSubjects(newSubjects);
-  };
-
-  const handleMobileBack = () => {
-    setMobileShowPanel(false);
-  };
-
-  const handleSearchSelect = useCallback(
-    (type: string, code: string) => {
-      setSelectedType(type);
-      const allSubjects = getSubjectsByType(type as Subject["Type of Subject"]);
-      const filtered = withMinor
-        ? allSubjects
-        : allSubjects.filter((s) => s["Minor-Only"] !== "yes");
-      setSubjects(filtered);
-      setSelectedCode(code);
-      setMobileShowPanel(true);
-    },
+  const searchableSubjects = useMemo(
+    () => eligible(getSubjects(), withMinor),
     [withMinor],
   );
+  const handleSearchSelect = (subject: Subject) =>
+    dispatch({ type: "search", subject });
+  const handleReorder = (index: number, offset: -1 | 1) =>
+    dispatch({ type: "move", index, offset });
+  const toggleMinor = () => dispatch({ type: "toggleMinor" });
 
-  // Minor toggle component
-  const MinorToggle = () => (
+  const minorToggle = (
     <button
-      onClick={() => setWithMinor(!withMinor)}
+      onClick={toggleMinor}
+      aria-label="Minor"
+      aria-pressed={withMinor}
       className={styleClass(withMinor ? "minorEnabled" : "minorDisabled")}
     >
       <span
@@ -110,6 +61,7 @@ export default function Home() {
 
   // Browser view with sidebar and content
   if (selectedType) {
+    const subjects = listed(state);
     return (
       <div className={styleClass("pageBrowser")}>
         {/* Header */}
@@ -118,7 +70,7 @@ export default function Home() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={handleBack}
+              onClick={() => dispatch({ type: "back" })}
               xstyle={styles.pageBackButton}
               className="sx-pageBackButton"
             >
@@ -130,8 +82,7 @@ export default function Home() {
             </span>
           </div>
           <div className={styleClass("pageBrowserActions")}>
-            {/* eslint-disable-next-line react-hooks/static-components -- Preserve the existing toggle mount lifecycle during the styling port. */}
-            <MinorToggle />
+            {minorToggle}
             <Button
               variant="ghost"
               size="sm"
@@ -154,7 +105,9 @@ export default function Home() {
               <SubjectSidebar
                 subjects={subjects}
                 selectedCode={selectedCode}
-                onSelectSubject={handleSelectSubject}
+                onSelectSubject={(subject) =>
+                  dispatch({ type: "select", subject, mobile: true })
+                }
                 onReorder={handleReorder}
               />
             ) : (
@@ -163,7 +116,7 @@ export default function Home() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={handleMobileBack}
+                    onClick={() => dispatch({ type: "list" })}
                     xstyle={styles.pageMobileBack}
                     className="sx-pageMobileBack"
                   >
@@ -183,7 +136,9 @@ export default function Home() {
             <SubjectSidebar
               subjects={subjects}
               selectedCode={selectedCode}
-              onSelectSubject={(code) => setSelectedCode(code)}
+              onSelectSubject={(subject) =>
+                dispatch({ type: "select", subject, mobile: false })
+              }
               onReorder={handleReorder}
             />
             <CurriculumPanel code={selectedCode} />
@@ -207,8 +162,7 @@ export default function Home() {
       <header className={styleClass("pageLandingHeader")}>
         <span className={styleClass("pageBrand")}>CCE &apos;27</span>
         <div className={styleClass("pageLandingActions")}>
-          {/* eslint-disable-next-line react-hooks/static-components -- Preserve the existing toggle mount lifecycle during the styling port. */}
-          <MinorToggle />
+          {minorToggle}
           <Button
             variant="ghost"
             size="sm"
@@ -277,7 +231,7 @@ export default function Home() {
                   : "Hiding Minor-only subjects"}
               </span>
               <button
-                onClick={() => setWithMinor(!withMinor)}
+                onClick={toggleMinor}
                 className={styleClass("pageMinorHintAction")}
               >
                 {withMinor ? "Hide" : "Show"}
@@ -288,7 +242,9 @@ export default function Home() {
           {/* Category Cards */}
           <SubjectTypeSelector
             selectedType={selectedType}
-            onSelectType={handleSelectType}
+            onSelectType={(category) =>
+              dispatch({ type: "category", category })
+            }
             withMinor={withMinor}
           />
 
