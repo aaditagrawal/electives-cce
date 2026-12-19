@@ -1,6 +1,6 @@
-import subjectsData from "@/data/subjects.json";
-import definitiveData from "@/data/definitive.json";
-import speculativeData from "@/data/speculative.json";
+import subjectsData from "@/data/subjects.json" with { type: "json" };
+import definitiveData from "@/data/definitive.json" with { type: "json" };
+import speculativeData from "@/data/speculative.json" with { type: "json" };
 
 // Types
 export interface Subject {
