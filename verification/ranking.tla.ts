@@ -1,4 +1,4 @@
-import { browse, initialBrowser, listed } from "./ui";
+import { browse, initialBrowser, listed } from "../src/lib/browse";
 import { sample } from "./fixture";
 
 let state = initialBrowser(sample);

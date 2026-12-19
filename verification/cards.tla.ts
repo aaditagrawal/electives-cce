@@ -1,5 +1,4 @@
-import { getSubjectsByType } from "../src/lib/data";
-import { cardCounts } from "./ui";
+import { cardCounts, getSubjectsByType } from "../src/lib/data";
 
 // TLA-ts initializes this variable to each member of the union.
 let category!: "PE1" | "PE2" | "FC2" | "OE";

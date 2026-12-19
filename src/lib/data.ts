@@ -121,31 +121,28 @@ export function getSubjectsByType(type: Subject["Type of Subject"]): Subject[] {
   return getSubjects().filter((s) => s["Type of Subject"] === type);
 }
 
-// Get subject type counts
-export function getSubjectTypeCounts(includeMinorOnly: boolean = true): Record<string, number> {
-  let subjects = getSubjects();
-  if (!includeMinorOnly) {
-    subjects = subjects.filter(s => s["Minor-Only"] !== "yes");
-  }
-  return subjects.reduce(
-    (acc, s) => {
-      acc[s["Type of Subject"]] = (acc[s["Type of Subject"]] || 0) + 1;
-      return acc;
-    },
-    {} as Record<string, number>
-  );
+export function cardCounts(type: Subject["Type of Subject"], withMinor: boolean) {
+  const subjects = getSubjectsByType(type);
+  const minor = subjects.filter((s) => s["Minor-Only"] === "yes").length;
+  return { count: subjects.length - minor, minor: withMinor ? minor : 0 };
 }
 
-// Get minor-only counts per type
-export function getMinorOnlyCounts(): Record<string, number> {
-  const subjects = getSubjects().filter(s => s["Minor-Only"] === "yes");
-  return subjects.reduce(
-    (acc, s) => {
-      acc[s["Type of Subject"]] = (acc[s["Type of Subject"]] || 0) + 1;
-      return acc;
-    },
-    {} as Record<string, number>
-  );
+export function searchSubjects(subjects: Subject[], query: string) {
+  const term = query.trim().toLowerCase();
+  if (!term) return subjects.slice(0, 10);
+
+  const matches = (text: string) => text.toLowerCase().includes(term);
+  return subjects.filter((subject) => {
+    const code = subject["SUBJECT CODE"];
+    if (matches(code) || matches(subject["Subject Name"])) return true;
+
+    const curriculum = getCurriculum(code);
+    return (
+      matches(curriculum.title) ||
+      matches(curriculum.description ?? "") ||
+      curriculum.subjects?.some((part) => matches(part.title) || matches(part.description))
+    );
+  });
 }
 
 // Get curriculum for a subject code
@@ -174,7 +171,7 @@ export function getCurriculum(code: string): CurriculumResult {
   }
 
   // 2. Check external courses
-  if (externalCourses[code]) {
+  if (Object.hasOwn(externalCourses, code)) {
     const subject = getSubjects().find((s) => s["SUBJECT CODE"] === code);
     return {
       source: {
@@ -293,5 +290,7 @@ export function getSubjectTypeInfo(type: string): {
         description: "Cross-disciplinary open electives",
       },
     };
-  return info[type] || { name: type, fullName: type, description: "" };
+  return Object.hasOwn(info, type)
+    ? info[type]
+    : { name: type, fullName: type, description: "" };
 }

@@ -1,5 +1,5 @@
-import { getSubjects } from "../src/lib/data";
-import { eligible, searchSubjects } from "./ui";
+import { getSubjects, searchSubjects } from "../src/lib/data";
+import { eligible } from "../src/lib/browse";
 
 let query = "";
 let withMinor = false;

@@ -11,8 +11,8 @@ import { ChevronUp, ChevronDown } from "lucide-react";
 interface SubjectSidebarProps {
   subjects: Subject[];
   selectedCode: string | null;
-  onSelectSubject: (code: string) => void;
-  onReorder: (subjects: Subject[]) => void;
+  onSelectSubject: (subject: Subject) => void;
+  onReorder: (index: number, offset: -1 | 1) => void;
 }
 
 export function SubjectSidebar({
@@ -21,28 +21,6 @@ export function SubjectSidebar({
   onSelectSubject,
   onReorder,
 }: SubjectSidebarProps) {
-  const moveUp = (index: number, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (index === 0) return;
-    const newSubjects = [...subjects];
-    [newSubjects[index - 1], newSubjects[index]] = [
-      newSubjects[index],
-      newSubjects[index - 1],
-    ];
-    onReorder(newSubjects);
-  };
-
-  const moveDown = (index: number, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (index === subjects.length - 1) return;
-    const newSubjects = [...subjects];
-    [newSubjects[index], newSubjects[index + 1]] = [
-      newSubjects[index + 1],
-      newSubjects[index],
-    ];
-    onReorder(newSubjects);
-  };
-
   const getSourceIndicator = (code: string) => {
     const curriculum = getCurriculum(code);
     const type = curriculum.source.type;
@@ -97,7 +75,7 @@ export function SubjectSidebar({
                 className={styleClass(
                   isSelected ? "subjectSelected" : "subjectRow",
                 )}
-                onClick={() => onSelectSubject(subject["SUBJECT CODE"])}
+                onClick={() => onSelectSubject(subject)}
               >
                 {/* Rank Number */}
                 <div className={styleClass("subjectSidebarRank")}>
@@ -113,7 +91,11 @@ export function SubjectSidebar({
                     size="icon"
                     xstyle={styles.subjectSidebarMoveUp}
                     className="sx-subjectSidebarMoveUp"
-                    onClick={(e) => moveUp(index, e)}
+                    aria-label={`Move ${subject["SUBJECT CODE"]} up`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onReorder(index, -1);
+                    }}
                     disabled={index === 0}
                   >
                     <ChevronUp className={styleClass("subjectSidebarUpIcon")} />
@@ -123,7 +105,11 @@ export function SubjectSidebar({
                     size="icon"
                     xstyle={styles.subjectSidebarMoveDown}
                     className="sx-subjectSidebarMoveDown"
-                    onClick={(e) => moveDown(index, e)}
+                    aria-label={`Move ${subject["SUBJECT CODE"]} down`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onReorder(index, 1);
+                    }}
                     disabled={index === subjects.length - 1}
                   >
                     <ChevronDown

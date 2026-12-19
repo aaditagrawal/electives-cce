@@ -2,15 +2,11 @@
 
 import { styleClass } from "@/styles/classes";
 
-import {
-  getSubjectTypeCounts,
-  getMinorOnlyCounts,
-  getSubjectTypeInfo,
-} from "@/lib/data";
+import { cardCounts, getSubjectTypeInfo, type Subject } from "@/lib/data";
 
 interface SubjectTypeSelectorProps {
   selectedType: string | null;
-  onSelectType: (type: string) => void;
+  onSelectType: (type: Subject["Type of Subject"]) => void;
   withMinor: boolean;
 }
 
@@ -19,16 +15,14 @@ export function SubjectTypeSelector({
   onSelectType,
   withMinor,
 }: SubjectTypeSelectorProps) {
-  const counts = getSubjectTypeCounts(withMinor);
-  const minorCounts = getMinorOnlyCounts();
-  const types = ["PE1", "PE2", "FC2", "OE"];
+  const types = ["PE1", "PE2", "FC2", "OE"] as const;
 
   return (
     <div className={styleClass("subjectTypeSelectorGrid")}>
       {types.map((type) => {
         const info = getSubjectTypeInfo(type);
         const isSelected = selectedType === type;
-        const minorCount = minorCounts[type] || 0;
+        const { count, minor } = cardCounts(type, withMinor);
 
         return (
           <button
@@ -43,11 +37,11 @@ export function SubjectTypeSelector({
               </span>
               <div className={styleClass("subjectTypeSelectorCounts")}>
                 <span className={styleClass("subjectTypeSelectorCount")}>
-                  {counts[type] || 0}
+                  {count}
                 </span>
-                {withMinor && minorCount > 0 && (
+                {minor > 0 && (
                   <span className={styleClass("subjectTypeSelectorMinorCount")}>
-                    +{minorCount}M
+                    +{minor}M
                   </span>
                 )}
               </div>
